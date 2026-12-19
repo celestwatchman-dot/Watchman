@@ -1,0 +1,26 @@
+name: Publier WATCHMAN
+on:
+  push:
+    paths:
+      - "version.txt"
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire la version
+        id: v
+        run: |
+          TAG=$(sed -n '1p' version.txt)
+          URL=$(sed -n '2p' version.txt)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+      - name: Telecharger l'application
+        run: curl -L --fail -o WATCHMAN.apk "${{ steps.v.outputs.url }}"
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.v.outputs.tag }}" WATCHMAN.apk --title WATCHMAN --notes "WATCHMAN ${{ steps.v.outputs.tag }}" || gh release upload "${{ steps.v.outputs.tag }}" WATCHMAN.apk --clobber
